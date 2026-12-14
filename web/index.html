@@ -8,21 +8,36 @@
         html, body { margin: 0; height: 100%; background: #4a3020; color: #f6e7c1;
                      font-family: monospace; overflow: hidden; }
         #loading { position: fixed; inset: 0; display: flex; align-items: center;
-                   justify-content: center; text-align: center; pointer-events: none; }
+                   justify-content: center; text-align: center; background: #4a3020;
+                   pointer-events: none; z-index: 10; }
+        #error { color: #ffb4a2; margin-top: 12px; font-size: 13px; }
     </style>
     <script src="https://cjrtnc.leaningtech.com/4.2/loader.js"></script>
 </head>
 <body>
-    <div id="loading">Cargando LoveCharm...<br>(la primera vez puede tardar unos segundos)</div>
+    <div id="loading">
+        <div>
+            Cargando LoveCharm...<br>(la primera vez puede tardar unos segundos)
+            <div id="error"></div>
+        </div>
+    </div>
     <script>
         (async () => {
             await cheerpjInit({ version: 17 });
-            cheerpjCreateDisplay(-1, -1);
-            document.getElementById("loading").remove();
+            // El tercer argumento es obligatorio para que (-1, -1) ocupe el 100% de la pantalla.
+            const display = cheerpjCreateDisplay(-1, -1, document.body);
+            new MutationObserver(() => {
+                if (display.querySelector(".cjWindow, canvas")) {
+                    document.getElementById("loading")?.remove();
+                }
+            }).observe(display, { childList: true, subtree: true });
+
             // /app/ apunta a la raíz del servidor; en GitHub Pages el sitio vive en /<repo>/
             const base = location.pathname.replace(/[^/]*$/, "");
             await cheerpjRunMain("com.lovecharm.frontend.LoveCharmApp", "/app" + base + "lovecharm.jar");
-        })();
+        })().catch(err => {
+            document.getElementById("error").textContent = "Error al cargar: " + err;
+        });
     </script>
 </body>
 </html>
