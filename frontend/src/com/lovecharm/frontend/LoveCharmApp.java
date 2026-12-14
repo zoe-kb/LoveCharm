@@ -5,7 +5,7 @@ import com.lovecharm.backend.GameService;
 import javax.swing.*;
 import java.awt.*;
 
-/** Punto de entrada: ventana con CardLayout (menú ↔ tablero) y el modal de resultados como glass pane. */
+/** Punto de entrada: ventana sin barra de título, con CardLayout y carga diferida de pantallas. */
 public final class LoveCharmApp {
     private static final String MENU = "menu", BOARD = "board";
 
@@ -13,6 +13,7 @@ public final class LoveCharmApp {
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
     private final JFrame frame = new JFrame("LoveCharm · Cupido en la Hélade");
+    private BoardPanel board;
     private ResultsOverlay resultsOverlay;
 
     public static void main(String[] args) {
@@ -20,23 +21,10 @@ public final class LoveCharmApp {
     }
 
     private void start() {
-        BoardPanel board = new BoardPanel(svc, this::showResults);
-        MenuPanel menu = new MenuPanel(() -> { board.newGame(); cards.show(root, BOARD); }, () -> System.exit(0));
+        MenuPanel menu = new MenuPanel(this::openBoard, () -> System.exit(0));
         root.add(menu, MENU);
-        root.add(board, BOARD);
 
-        resultsOverlay = new ResultsOverlay(svc, () -> {
-            resultsOverlay.setVisible(false);
-            if (svc.siguienteNivel()) {
-                board.onLevelChanged();
-            } else {
-                svc.nuevoNivel();
-                cards.show(root, MENU);
-            }
-        });
-        frame.setGlassPane(resultsOverlay);
-        resultsOverlay.setVisible(false);
-
+        frame.setUndecorated(true);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setContentPane(root);
         frame.setMinimumSize(new Dimension(640, 360));
@@ -46,7 +34,29 @@ public final class LoveCharmApp {
         frame.setVisible(true);
     }
 
+    private void openBoard() {
+        if (board == null) {
+            board = new BoardPanel(svc, this::showResults);
+            root.add(board, BOARD);
+        }
+        board.newGame();
+        cards.show(root, BOARD);
+        root.revalidate();
+    }
+
     private void showResults() {
+        if (resultsOverlay == null) {
+            resultsOverlay = new ResultsOverlay(svc, () -> {
+                resultsOverlay.setVisible(false);
+                if (svc.siguienteNivel()) {
+                    board.onLevelChanged();
+                } else {
+                    svc.nuevoNivel();
+                    cards.show(root, MENU);
+                }
+            });
+            frame.setGlassPane(resultsOverlay);
+        }
         resultsOverlay.mostrar(svc.evaluar());
     }
 }

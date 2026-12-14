@@ -13,11 +13,13 @@ public class GameService {
     private GrafoBipartito grafo;
     private DisjointSet dsu;
     private final List<Par> pares = new ArrayList<>();
+    private final Map<String, String> parejaPrevia = new HashMap<>();
 
     public GameService() { nuevoNivel(); }
 
     public void nuevoNivel() {
         nivel = 1;
+        parejaPrevia.clear();
         grafo = NivelFactory.nivelUno();
         reiniciar();
     }
@@ -25,6 +27,14 @@ public class GameService {
     /** Avanza al siguiente nivel usando las parejas elegidas en el nivel actual. */
     public boolean siguienteNivel() {
         if (!completo() || !tieneSiguienteNivel()) return false;
+        Map<String, String> nombres = new HashMap<>();
+        grafo.grupoA().forEach(p -> nombres.put(p.id(), p.nombre()));
+        grafo.grupoB().forEach(p -> nombres.put(p.id(), p.nombre()));
+        parejaPrevia.clear();
+        for (Par p : pares) {
+            parejaPrevia.put(p.idA(), nombres.getOrDefault(p.idB(), p.idB()));
+            parejaPrevia.put(p.idB(), nombres.getOrDefault(p.idA(), p.idA()));
+        }
         nivel++;
         grafo = NivelFactory.siguienteNivel(nivel, grafo, pares);
         reiniciar();
@@ -48,6 +58,7 @@ public class GameService {
     public int nivel() { return nivel; }
     public int totalNiveles() { return TOTAL_NIVELES; }
     public boolean tieneSiguienteNivel() { return nivel < TOTAL_NIVELES; }
+    public String parejaPrevia(String id) { return parejaPrevia.get(id); }
     public List<Personaje> grupoA() { return grafo.grupoA(); }
     public List<Personaje> grupoB() { return grafo.grupoB(); }
     public List<Par> pares() { return List.copyOf(pares); }

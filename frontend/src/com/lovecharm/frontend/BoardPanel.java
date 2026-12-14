@@ -88,9 +88,9 @@ public final class BoardPanel extends JPanel {
     /** Actualiza el tablero tras cambiar de nivel. */
     public void onLevelChanged() {
         String msg = switch (svc.nivel()) {
-            case 1 -> "Elige a alguien del grupo A y luego a su pareja en el grupo B.";
-            case 2 -> "Nivel 2: las afinidades evolucionaron según tus parejas del Nivel 1.";
-            default -> "Nivel 3: desenlace final según tus parejas del Nivel 2.";
+            case 1 -> "Cap. I · El Primer Flechazo: elige alguien de A y su pareja en B.";
+            case 2 -> "Cap. II · La Prueba del Ágora: tus parejas del Cap. I evolucionaron.";
+            default -> "Cap. III · Banquete del Olimpo: desenlace según tus parejas del Cap. II.";
         };
         startOver(msg);
     }
@@ -168,7 +168,13 @@ public final class BoardPanel extends JPanel {
             say(id + " ya fue unido por una flecha de Cupido.");
         } else if (id.startsWith("A")) {
             selectedA = id.equals(selectedA) ? null : id;
-            say(selectedA == null ? "Elige un personaje de la columna A." : "Ahora elige su pareja en la columna B.");
+            if (selectedA == null) {
+                say("Elige un personaje de la columna A.");
+            } else {
+                String prev = svc.parejaPrevia(selectedA);
+                say(prev == null ? "Ahora elige su pareja en la columna B."
+                        : selectedA + " (cita previa con " + prev + "): elige su pareja en B.");
+            }
         } else if (selectedA != null) {
             svc.emparejar(selectedA, id).ifPresent(x -> say("¡Flecha lanzada! " + x.idA() + " + " + x.idB()
                     + " | peso " + num(x.peso()) + " | compatibilidad " + num(x.compatibilidad()) + "%"));
