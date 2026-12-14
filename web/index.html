@@ -19,7 +19,9 @@
             await cheerpjInit({ version: 17 });
             cheerpjCreateDisplay(-1, -1);
             document.getElementById("loading").remove();
-            await cheerpjRunMain("com.lovecharm.frontend.LoveCharmApp", "/app/lovecharm.jar");
+            // /app/ apunta a la raíz del servidor; en GitHub Pages el sitio vive en /<repo>/
+            const base = location.pathname.replace(/[^/]*$/, "");
+            await cheerpjRunMain("com.lovecharm.frontend.LoveCharmApp", "/app" + base + "lovecharm.jar");
         })();
     </script>
 </body>
