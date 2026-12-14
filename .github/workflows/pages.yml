@@ -23,7 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build jar (clases + resources)
+      - name: Compilar y empaquetar JAR
         run: |
           mkdir -p out/classes _site
           javac -encoding UTF-8 --release 17 -d out/classes $(find backend/src frontend/src -name '*.java')
