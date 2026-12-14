@@ -7,6 +7,9 @@ import java.util.*;
  * Mantiene el estado de la partida con una estructura de conjuntos disjuntos.
  */
 public class GameService {
+    public static final int TOTAL_NIVELES = 3;
+
+    private int nivel = 1;
     private GrafoBipartito grafo;
     private DisjointSet dsu;
     private final List<Par> pares = new ArrayList<>();
@@ -14,8 +17,18 @@ public class GameService {
     public GameService() { nuevoNivel(); }
 
     public void nuevoNivel() {
+        nivel = 1;
         grafo = NivelFactory.nivelUno();
         reiniciar();
+    }
+
+    /** Avanza al siguiente nivel usando las parejas elegidas en el nivel actual. */
+    public boolean siguienteNivel() {
+        if (!completo() || !tieneSiguienteNivel()) return false;
+        nivel++;
+        grafo = NivelFactory.siguienteNivel(nivel, grafo, pares);
+        reiniciar();
+        return true;
     }
 
     public void reiniciar() {
@@ -32,6 +45,9 @@ public class GameService {
     }
 
     // ---------- consultas ----------
+    public int nivel() { return nivel; }
+    public int totalNiveles() { return TOTAL_NIVELES; }
+    public boolean tieneSiguienteNivel() { return nivel < TOTAL_NIVELES; }
     public List<Personaje> grupoA() { return grafo.grupoA(); }
     public List<Personaje> grupoB() { return grafo.grupoB(); }
     public List<Par> pares() { return List.copyOf(pares); }

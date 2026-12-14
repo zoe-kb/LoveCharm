@@ -27,8 +27,12 @@ public final class LoveCharmApp {
 
         resultsOverlay = new ResultsOverlay(svc, () -> {
             resultsOverlay.setVisible(false);
-            svc.nuevoNivel();
-            cards.show(root, MENU);
+            if (svc.siguienteNivel()) {
+                board.onLevelChanged();
+            } else {
+                svc.nuevoNivel();
+                cards.show(root, MENU);
+            }
         });
         frame.setGlassPane(resultsOverlay);
         resultsOverlay.setVisible(false);

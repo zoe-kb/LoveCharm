@@ -85,8 +85,8 @@ public final class ResultsOverlay extends JComponent {
     }
 
     private void drawContent(Graphics2D g, Resultado r) {
-        String title = !r.valido() ? "¡EMPAREJAMIENTO INVÁLIDO!"
-                : r.esOptimo() ? "¡LOS DIOSES APLAUDEN!" : "EL OLIMPO OBSERVA...";
+        String title = "NIVEL " + svc.nivel() + " · " + (!r.valido() ? "¡EMPAREJAMIENTO INVÁLIDO!"
+                : r.esOptimo() ? "¡LOS DIOSES APLAUDEN!" : "EL OLIMPO OBSERVA...");
         textCentered(g, title, RIBBON_CX, RIBBON_BASE, 18f, RIBBON_W, INK);
 
         // recuadro izquierdo: emparejamiento del jugador

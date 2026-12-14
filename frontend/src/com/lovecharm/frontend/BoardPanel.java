@@ -79,10 +79,20 @@ public final class BoardPanel extends JPanel {
         refresh();
     }
 
-    /** Comienza una partida limpia (se llama al entrar desde el menú). */
+    /** Comienza una partida limpia desde el nivel 1 (se llama al entrar desde el menú). */
     public void newGame() {
         svc.nuevoNivel();
-        startOver("Elige a alguien del grupo A y luego a su pareja en el grupo B.");
+        onLevelChanged();
+    }
+
+    /** Actualiza el tablero tras cambiar de nivel. */
+    public void onLevelChanged() {
+        String msg = switch (svc.nivel()) {
+            case 1 -> "Elige a alguien del grupo A y luego a su pareja en el grupo B.";
+            case 2 -> "Nivel 2: las afinidades evolucionaron según tus parejas del Nivel 1.";
+            default -> "Nivel 3: desenlace final según tus parejas del Nivel 2.";
+        };
+        startOver(msg);
     }
 
     private void startOver(String message) {
@@ -186,8 +196,8 @@ public final class BoardPanel extends JPanel {
         for (int j = 0; j < b.size(); j++) drawCard(g, b.get(j), cardRect(1, j));
 
         textCentered(g, status, CENTER_X, STATUS_BASE, 8f, TEXT_W, INK);
-        textCentered(g, String.format(Locale.ROOT, "Parejas %d/%d  W(M) = %s  Σy(x) = %d",
-                svc.pares().size(), a.size(), num(svc.pesoActual()), svc.cotaSuperior()),
+        textCentered(g, String.format(Locale.ROOT, "Nivel %d/%d  Parejas %d/%d  W(M) = %s  Σy(x) = %d",
+                svc.nivel(), svc.totalNiveles(), svc.pares().size(), a.size(), num(svc.pesoActual()), svc.cotaSuperior()),
                 CENTER_X, SCORE_BASE, 8f, TEXT_W, GOLD_DK);
         g.dispose();
     }
