@@ -7,7 +7,7 @@ import java.awt.*;
 
 /** Punto de entrada: ventana sin barra de título, con CardLayout y carga diferida de pantallas. */
 public final class LoveCharmApp {
-    private static final String MENU = "menu", BOARD = "board";
+    private static final String MENU = "menu", BOARD = "board", ENDING = "ending";
 
     private final GameService svc = new GameService();
     private final CardLayout cards = new CardLayout();
@@ -15,6 +15,7 @@ public final class LoveCharmApp {
     private final JFrame frame = new JFrame("LoveCharm · Cupido en la Hélade");
     private BoardPanel board;
     private ResultsOverlay resultsOverlay;
+    private EndingPanel ending;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new LoveCharmApp().start());
@@ -51,12 +52,24 @@ public final class LoveCharmApp {
                 if (svc.siguienteNivel()) {
                     board.onLevelChanged();
                 } else {
-                    svc.nuevoNivel();
-                    cards.show(root, MENU);
+                    openEnding();
                 }
             });
             frame.setGlassPane(resultsOverlay);
         }
         resultsOverlay.mostrar(svc.evaluar());
+    }
+
+    private void openEnding() {
+        if (ending == null) {
+            ending = new EndingPanel(svc, () -> {
+                svc.nuevoNivel();
+                cards.show(root, MENU);
+            });
+            root.add(ending, ENDING);
+        }
+        ending.start();
+        cards.show(root, ENDING);
+        root.revalidate();
     }
 }
