@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LoveCharm · Cupido en la Hélade</title>
+    <style>
+        html, body { margin: 0; height: 100%; background: #4a3020; color: #f6e7c1;
+                     font-family: monospace; overflow: hidden; }
+        #loading { position: fixed; inset: 0; display: flex; align-items: center;
+                   justify-content: center; text-align: center; pointer-events: none; }
+    </style>
+    <script src="https://cjrtnc.leaningtech.com/4.2/loader.js"></script>
+</head>
+<body>
+    <div id="loading">Cargando LoveCharm...<br>(la primera vez puede tardar unos segundos)</div>
+    <script>
+        (async () => {
+            await cheerpjInit({ version: 17 });
+            cheerpjCreateDisplay(-1, -1);
+            document.getElementById("loading").remove();
+            await cheerpjRunMain("com.lovecharm.frontend.LoveCharmApp", "/app/lovecharm.jar");
+        })();
+    </script>
+</body>
+</html>

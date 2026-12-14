@@ -1,0 +1,44 @@
+name: Deploy web (CheerpJ)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build jar (clases + resources)
+        run: |
+          mkdir -p out/classes _site
+          javac -encoding UTF-8 --release 17 -d out/classes $(find backend/src frontend/src -name '*.java')
+          jar --create --file _site/lovecharm.jar --main-class com.lovecharm.frontend.LoveCharmApp -C out/classes . -C resources .
+          cp web/index.html _site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
