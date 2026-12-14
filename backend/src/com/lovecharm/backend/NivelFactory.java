@@ -4,13 +4,11 @@ import java.util.*;
 
 /**
  * Fábrica de niveles.
- * Nivel 1: datos base del prototipo.
- * Niveles 2 y 3: continuación narrativa y estructural a partir de las parejas elegidas en el nivel anterior.
+ * Nivel 1: personajes base del prototipo.
+ * Niveles 2 y 3: nuevos personajes enviados por las parejas formadas en el nivel anterior,
+ * heredando sus afinidades y el resultado de su compatibilidad.
  */
 public final class NivelFactory {
-    private static final String[] RASGOS_AGORA = {"Armonía", "Filosofía", "Teatro", "Astronomía", "Poesía"};
-    private static final String[] RASGOS_OLIMPO = {"Destino", "Eternidad", "Sabiduría", "Pasión", "Gloria"};
-
     private NivelFactory() {}
 
     private static Map<String, Integer> r(Object... kv) {
@@ -36,88 +34,102 @@ public final class NivelFactory {
     }
 
     /**
-     * Genera el Nivel 2 (La Prueba del Ágora) o el Nivel 3 (El Banquete del Olimpo)
-     * continuando la historia de las parejas formadas en el nivel previo.
+     * Genera el Nivel 2 (nuevos personajes del Ágora) o Nivel 3 (nuevos invitados del Olimpo)
+     * con continuidad narrativa respecto a las parejas elegidas en el nivel previo.
      */
     public static GrafoBipartito siguienteNivel(int nivel, GrafoBipartito anterior, List<Par> paresElegidos) {
         Map<String, Personaje> mapaA = new HashMap<>(), mapaB = new HashMap<>();
         anterior.grupoA().forEach(p -> mapaA.put(p.id(), p));
         anterior.grupoB().forEach(p -> mapaB.put(p.id(), p));
 
-        Map<String, Personaje> nuevosA = new HashMap<>(), nuevosB = new HashMap<>();
-        int idx = 0;
-        for (Par par : paresElegidos) {
-            Personaje pa = mapaA.get(par.idA());
-            Personaje pb = mapaB.get(par.idB());
-            if (pa != null && pb != null) {
-                boolean afin = par.compatibilidad() >= (nivel == 2 ? 75.0 : 80.0);
-                nuevosA.put(pa.id(), continuarHistoria(pa, pb, nivel, afin, idx));
-                nuevosB.put(pb.id(), continuarHistoria(pb, pa, nivel, afin, idx + 1));
-                idx++;
-            }
+        List<Personaje> baseA = nivel == 2 ? baseNivelDosA() : baseNivelTresA();
+        List<Personaje> baseB = nivel == 2 ? baseNivelDosB() : baseNivelTresB();
+
+        List<Personaje> a = new ArrayList<>(baseA.size());
+        List<Personaje> b = new ArrayList<>(baseB.size());
+
+        for (int i = 0; i < baseA.size(); i++) {
+            Par par = i < paresElegidos.size() ? paresElegidos.get(i) : null;
+            Personaje pa = par == null ? null : mapaA.get(par.idA());
+            Personaje pb = par == null ? null : mapaB.get(par.idB());
+            a.add(heredar(baseA.get(i), pa, pb, par, nivel));
         }
 
-        List<Personaje> a = anterior.grupoA().stream().map(p -> nuevosA.getOrDefault(p.id(), p)).toList();
-        List<Personaje> bRaw = anterior.grupoB().stream().map(p -> nuevosB.getOrDefault(p.id(), p)).toList();
-
-        // Rotar el orden visual de B en cada capítulo para que la disposición cambie junto con la historia.
-        List<Personaje> b = new ArrayList<>(bRaw.size());
         int shift = nivel == 2 ? 2 : 1;
-        for (int i = 0; i < bRaw.size(); i++) b.add(bRaw.get((i + shift) % bRaw.size()));
+        for (int j = 0; j < baseB.size(); j++) {
+            int srcIdx = (j + shift) % Math.max(1, paresElegidos.size());
+            Par par = srcIdx < paresElegidos.size() ? paresElegidos.get(srcIdx) : null;
+            Personaje pa = par == null ? null : mapaA.get(par.idA());
+            Personaje pb = par == null ? null : mapaB.get(par.idB());
+            b.add(heredar(baseB.get(j), pb, pa, par, nivel));
+        }
 
         return new GrafoBipartito(a, b);
     }
 
-    private static Personaje continuarHistoria(Personaje p, Personaje pareja, int nivel, boolean afin, int seed) {
-        int tope = nivel >= 3 ? 14 : 12;
-        Map<String, Integer> rasgos = new LinkedHashMap<>(p.caracteristicas());
-        String[] catalogo = nivel == 2 ? RASGOS_AGORA : RASGOS_OLIMPO;
-
-        if (afin) {
-            // La pareja funcionó: sus rasgos en común crecen y suman un vínculo del nuevo capítulo.
-            for (String c : List.copyOf(rasgos.keySet())) {
-                if (pareja.caracteristicas().containsKey(c)) {
-                    rasgos.put(c, Math.min(tope, rasgos.get(c) + 2));
-                }
-            }
-            String vinculo = catalogo[0];
-            if (!rasgos.containsKey(vinculo)) {
-                insertarOReemplazarMenor(rasgos, vinculo, nivel == 2 ? 9 : 11, pareja);
-            }
-        } else {
-            // Cita con poca química: conservan huella de su ex-pareja pero buscan nuevos horizontes.
-            String nuevoInteres = catalogo[1 + Math.floorMod(seed, catalogo.length - 1)];
-            insertarOReemplazarMenor(rasgos, nuevoInteres, nivel == 2 ? 8 : 10, pareja);
-
-            pareja.caracteristicas().entrySet().stream()
-                    .max(Map.Entry.comparingByValue())
-                    .ifPresent(top -> {
-                        if (rasgos.containsKey(top.getKey())) {
-                            rasgos.put(top.getKey(), Math.min(tope, rasgos.get(top.getKey()) + 1));
-                        } else {
-                            insertarOReemplazarMenor(rasgos, top.getKey(), Math.max(7, Math.min(10, top.getValue() - 1)), pareja);
-                        }
-                    });
-        }
-
-        return new Personaje(p.id(), p.nombre(), p.grupo(), rasgos);
+    private static List<Personaje> baseNivelDosA() {
+        return List.of(
+            new Personaje("A1", "Selene", "A", r("Astronomía", 9, "Música", 8)),
+            new Personaje("A2", "León",   "A", r("Deporte", 9, "Aventura", 8)),
+            new Personaje("A3", "Clío",   "A", r("Lectura", 9, "Teatro", 8)),
+            new Personaje("A4", "Mateo",  "A", r("Filosofía", 9, "Calma", 8)),
+            new Personaje("A5", "Nora",   "A", r("Arte", 9, "Empatía", 8)));
     }
 
-    private static void insertarOReemplazarMenor(Map<String, Integer> rasgos, String clave, int valor, Personaje pareja) {
-        if (rasgos.size() < 3) {
-            rasgos.put(clave, valor);
-            return;
-        }
-        String menor = rasgos.entrySet().stream()
-                .sorted(Comparator
-                        .comparing((Map.Entry<String, Integer> e) -> pareja.caracteristicas().containsKey(e.getKey()))
-                        .thenComparingInt(Map.Entry::getValue))
+    private static List<Personaje> baseNivelDosB() {
+        return List.of(
+            new Personaje("B1", "Apolo",  "B", r("Música", 10, "Poesía", 8)),
+            new Personaje("B2", "Atenea", "B", r("Ciencia", 10, "Filosofía", 9)),
+            new Personaje("B3", "Hermes", "B", r("Viajes", 10, "Aventura", 8)),
+            new Personaje("B4", "Dafne",  "B", r("Calma", 9, "Té", 8)),
+            new Personaje("B5", "Orfeo",  "B", r("Teatro", 9, "Empatía", 9)));
+    }
+
+    private static List<Personaje> baseNivelTresA() {
+        return List.of(
+            new Personaje("A1", "Talía",    "A", r("Teatro", 10, "Humor", 9)),
+            new Personaje("A2", "Teseo",    "A", r("Aventura", 10, "Deporte", 8)),
+            new Personaje("A3", "Calíope",  "A", r("Poesía", 10, "Música", 9)),
+            new Personaje("A4", "Perseo",   "A", r("Gloria", 9, "Ciencia", 8)),
+            new Personaje("A5", "Casandra", "A", r("Astronomía", 10, "Empatía", 8)));
+    }
+
+    private static List<Personaje> baseNivelTresB() {
+        return List.of(
+            new Personaje("B1", "Eros",     "B", r("Pasión", 10, "Empatía", 9)),
+            new Personaje("B2", "Psique",   "B", r("Armonía", 10, "Arte", 8)),
+            new Personaje("B3", "Aquiles",  "B", r("Gloria", 10, "Aventura", 9)),
+            new Personaje("B4", "Penélope", "B", r("Sabiduría", 10, "Calma", 9)),
+            new Personaje("B5", "Ulises",   "B", r("Viajes", 10, "Filosofía", 9)));
+    }
+
+    private static Personaje heredar(Personaje nuevo, Personaje mentor, Personaje parejaMentor, Par par, int nivel) {
+        if (mentor == null || parejaMentor == null || par == null) return nuevo;
+        int tope = nivel >= 3 ? 13 : 11;
+        boolean afin = par.compatibilidad() >= (nivel == 2 ? 75.0 : 80.0);
+        Map<String, Integer> rasgos = new LinkedHashMap<>(nuevo.caracteristicas());
+
+        // Rasgo heredado: el mejor rasgo en común de la pareja mentora, o el principal del mentor.
+        String legado = mentor.caracteristicas().entrySet().stream()
+                .filter(e -> parejaMentor.caracteristicas().containsKey(e.getKey()))
+                .max(Map.Entry.comparingByValue())
                 .map(Map.Entry::getKey)
-                .findFirst()
-                .orElse(null);
-        if (menor != null) {
-            rasgos.remove(menor);
-            rasgos.put(clave, valor);
+                .orElseGet(() -> mentor.caracteristicas().entrySet().stream()
+                        .max(Map.Entry.comparingByValue())
+                        .map(Map.Entry::getKey)
+                        .orElse("Armonía"));
+
+        int val = afin ? (nivel == 2 ? 9 : 11) : (nivel == 2 ? 7 : 8);
+        if (rasgos.containsKey(legado)) {
+            rasgos.put(legado, Math.min(tope, rasgos.get(legado) + (afin ? 2 : 1)));
+            String extra = nivel == 2 ? "Armonía" : "Destino";
+            if (!rasgos.containsKey(extra) && rasgos.size() < 3) {
+                rasgos.put(extra, afin ? 9 : 7);
+            }
+        } else if (rasgos.size() < 3) {
+            rasgos.put(legado, val);
         }
+
+        return new Personaje(nuevo.id(), nuevo.nombre(), nuevo.grupo(), rasgos);
     }
 }

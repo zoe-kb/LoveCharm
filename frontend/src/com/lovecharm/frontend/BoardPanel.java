@@ -173,7 +173,7 @@ public final class BoardPanel extends JPanel {
             } else {
                 String prev = svc.parejaPrevia(selectedA);
                 say(prev == null ? "Ahora elige su pareja en la columna B."
-                        : selectedA + " (cita previa con " + prev + "): elige su pareja en B.");
+                        : selectedA + " (legado de " + prev + "): elige su pareja en B.");
             }
         } else if (selectedA != null) {
             svc.emparejar(selectedA, id).ifPresent(x -> say("¡Flecha lanzada! " + x.idA() + " + " + x.idB()

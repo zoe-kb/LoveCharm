@@ -30,13 +30,21 @@ public class GameService {
         Map<String, String> nombres = new HashMap<>();
         grafo.grupoA().forEach(p -> nombres.put(p.id(), p.nombre()));
         grafo.grupoB().forEach(p -> nombres.put(p.id(), p.nombre()));
-        parejaPrevia.clear();
-        for (Par p : pares) {
-            parejaPrevia.put(p.idA(), nombres.getOrDefault(p.idB(), p.idB()));
-            parejaPrevia.put(p.idB(), nombres.getOrDefault(p.idA(), p.idA()));
-        }
+        List<Par> prevPares = List.copyOf(pares);
         nivel++;
-        grafo = NivelFactory.siguienteNivel(nivel, grafo, pares);
+        grafo = NivelFactory.siguienteNivel(nivel, grafo, prevPares);
+        parejaPrevia.clear();
+        for (int i = 0; i < grafo.grupoA().size() && i < prevPares.size(); i++) {
+            Par p = prevPares.get(i);
+            String pareja = nombres.getOrDefault(p.idA(), p.idA()) + " ♥ " + nombres.getOrDefault(p.idB(), p.idB());
+            parejaPrevia.put(grafo.grupoA().get(i).id(), pareja);
+        }
+        int shift = nivel == 2 ? 2 : 1;
+        for (int j = 0; j < grafo.grupoB().size() && !prevPares.isEmpty(); j++) {
+            Par p = prevPares.get((j + shift) % prevPares.size());
+            String pareja = nombres.getOrDefault(p.idA(), p.idA()) + " ♥ " + nombres.getOrDefault(p.idB(), p.idB());
+            parejaPrevia.put(grafo.grupoB().get(j).id(), pareja);
+        }
         reiniciar();
         return true;
     }
